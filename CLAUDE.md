@@ -127,7 +127,7 @@ On Vercel set the same vars; the OAuth client's redirect URI must be `<site>/api
 
 ## Open compliance question (needs the healthcare attorney)
 
-The Patients tab holds name, DOB, address, surgery type/date, surgeon, hospital and discharge dates. Treat it as sensitive health-related information regardless of whether HIPAA formally applies to WCC (self-pay registry; undetermined). Rules of thumb until counsel advises: keep clinical notes, diagnoses and medical detail out of the sheet and the app (including free-text Notes); keep sheet access limited to the owner and the service account; Vercel Hobby/Pro have no BAA. Also relevant: CT data-privacy and breach-notification law.
+The Patients tab holds name, DOB, address, surgery type/date, surgeon, hospital and discharge dates. Treat it as sensitive health-related information regardless of whether HIPAA formally applies to WCC (self-pay registry; undetermined). Rules of thumb until counsel advises: keep clinical notes, diagnoses and medical detail out of the sheet and the app (including free-text Notes); keep sheet access limited to the owner and the service account; Vercel Hobby/Pro have no BAA by default (a HIPAA BAA is a paid Pro add-on, ~$350/mo). Also relevant: CT data-privacy and breach-notification law.
 
 ## Status & roadmap
 
@@ -147,6 +147,7 @@ Housekeeping: delete sample data before real use — **"Katherine Donovan" (N-00
 
 Risks: renamed/deleted headers or inserted columns, overwritten or deleted IDs and orphaned rows, simultaneous edits, anyone with edit access reading everything (incl. Patients), no change history beyond Sheets version history and the app's "by" columns.
 Status 2026-11-07: staging sheet created (`WaveCare_Data_Scaffold_v1_STAGING`, ID `1LMOReiM29uL8KSwEQEL6WvKPYCYDcUHRFZP_0vtJurM`); `/admin/health` built (`lib/health.ts`); backup script + lockdown checklist in `ops/` (user to install/apply). Remaining: protected ranges, access tightening, backup install, key rotation, audit log.
+Status 2026-11-29: **protected ranges applied** to production and staging (21 each: title+header rows 1-3 on every tab, ID column A from row 4, formula columns Shifts H/K/L and Compliance Docs G, README). All set **warning-only** (Sheets asks to confirm, never blocks): strict mode blocked even the owner (jkeefe@) from editing/deleting ID cells and headers despite being on the allow-list, cause unknown. App writes verified working on production afterwards (invite wrote N-002 with audit columns). Production sheet still has 3 other editors (rconstas@, crinzler@, sseguss@wavecareconcierge.com) who can read/edit everything incl. Patients (sample data only so far) — decide before real data. Still remaining: backup install, key rotation, audit log tab, access tightening.
 Planned, in order:
 1. **Staging copy of the sheet** with its own `SHEET_ID`, used by Vercel Preview deployments; test there, change production deliberately. Do any Claude-in-Sheets bulk edits on staging first.
 2. **Protected ranges**: lock header rows and ID/formula columns on every tab; allow-list the service account so the app can still write.
@@ -164,6 +165,12 @@ The user has installed the Claude extension for Google Sheets (separate from thi
 - Google Drive MCP can read the sheet (download as xlsx for headers) but cannot write cells.
 - Server actions that call `redirect()` must not wrap it in a try/catch that swallows it (see `actions.ts`).
 - Notes written with USER_ENTERED are sanitised against spreadsheet formula injection (`sanitizeNotes`).
+
+## Domain & naming notes (2026-11-29)
+
+- wavecareconcierge.com: registered at GoDaddy (privacy via Domains By Proxy), DNS at GoDaddy, email on Google Workspace, current site a GoDaddy "Launching Soon" placeholder. Plan: add portal.wavecareconcierge.com as a CNAME to Vercel first; touch apex/www only when the homepage is ready; never alter MX/TXT records (Workspace email). Use GoDaddy Delegate Access rather than sharing passwords. Colleague Simon secured the domain.
+- Owner is considering a name without "care" (waveconcierge.com is taken; candidates wavecollective.com, waveattache.com). Availability, trademark and CT business-name checks are not done.
+- Vercel Pro: $20/mo per deploying seat (includes $20 usage credit); upgrade before real users.
 
 ## Key assets
 
