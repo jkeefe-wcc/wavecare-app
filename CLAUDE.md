@@ -41,13 +41,14 @@ Headers are human-readable with spaces (`Expiry Date`, `First Name`, `Engagement
 
 Layout convention (applies to every tab): two merged title rows (1–2), header row = **row 3**, data starts at **row 4**. `lib/sheets.ts` hardcodes `HEADER_ROW = 3` and `DATA_ROW = 4` — do not change without updating the Sheet layout too.
 
-Tabs (7):
+Tabs (7 core, plus `Credential_Verification` and `Reminder_Log` below, plus `README`):
 1. **Nurses** — credential/profile data; ID column is `NurseID`; has `Avail_Mon` … `Avail_Sun` as the baseline recurring-availability layer, values `Yes` (any shift) / `Day` / `Night` / `No` (legacy `Unknown`/blank = No); credential expiries live in-row (`CT License Expiry`, `NY License Expiry`, `Malpractice Expiry`). Lane is on the Engagements tab, not here.
 2. **Patients**
 3. **Engagements**
 4. **Shifts**
 5. **Compliance Docs** — license/cert expirations; columns include `Document Type`, `Related ID`, `Expiry Date` (the sheet's own `Days to Expiry` is a formula; the app recomputes it).
 6. **Concierge Services**
+8. **Credential_Verification** and 9. **Reminder_Log** — app-written (see onboarding and reminders sections); both use the standard layout and styling (navy title row, cream note row, navy header row).
 7. **Nurse_Availability** — the second/third availability layer: date-ranged overrides on top of the Nurses tab's recurring booleans. Columns: `AvailID`, `NurseID`, `Date_From`, `Date_To`, `Shift_Type`, `Type` (`Available` or `Blackout`), `Notes`. `Blackout_Dates` on the Nurses tab is deprecated in favor of this tab.
 
 Three-layer nurse availability model (for anyone extending this): Layer 1 = recurring weekly pattern (Nurses tab booleans). Layer 2/3 = date-specific overrides, both explicit availability windows and blackouts (Nurse_Availability tab). `isBlackedOut()` and `availabilitySummary()` in `lib/sheets.ts` implement the merge logic.
@@ -135,12 +136,15 @@ Built: Google login with role resolution; admin dashboard (counts, credential/co
 Not built: nurse engagements screen (N3/N4) and email-link sign-in; document uploads; family screens F1–F3 (`/family` is a placeholder); remaining admin screens (A1–A7 spec); credential-expiry emails are built but off (see Credential-expiry reminders); other email automations (Auto-2…5); engagement/shift/concierge-service editing; write validation beyond availability.
 Housekeeping: delete sample data before real use — **"Katherine Donovan" (N-001), engagement E-001 and their documents are fictional scaffold entries**, and her placeholder email could grant sign-in to whoever owns it. Sheet dropdowns to fix: (done: Shift_Type = Day/Night/24h, Type = Available/Blackout, `Avail_*` = Yes/No/Day/Night/Unknown, Status = Pending/Active/Paused/Inactive).
 
-## Next steps / open items (as of 2026-11-02)
+## Next steps / open items (as of 2026-11-30)
 
-- Admin-side onboarding verified live (invite, credentials, verify, Active gate, status audit columns). **Nurse's own sign-in/view not yet tested** — needs a real second Google account added as a test user on the OAuth consent screen (Testing mode only allows listed test users; fake addresses cannot be added).
-- No delete feature in the app by design: test/unwanted rows are removed by hand in the sheet (Nurses row, plus that NurseID's rows on Credential_Verification and Nurse_Availability).
-- Next: credential-expiry emails. Proposed default (not yet approved): daily Vercel cron; reminders at 60/30/14/7 days and on expiry, once per credential+expiry date; nurse gets reminders, admin gets a daily summary; sender Resend on wavecareconcierge.com (DNS records + API key entered by the user in Vercel); sent-log tab `Reminder_Log`. Alternative next: nurse engagements screen (N3/N4).
-- Optional consistency pass: rename remaining underscore headers to spaces (`Date_From` etc., `Avail_*`) — code would need to accept both first.
+- Admin-side onboarding verified live (invite, credentials, verify, Active gate, status audit columns; re-verified 2026-11-29/30 with dummy nurse N-002 after protected ranges, then deleted by hand). **Nurse's own sign-in/view not yet tested** — needs a real second Google account added as a test user on the OAuth consent screen (Testing mode only allows listed test users; fake addresses cannot be added; jbkeefe@gmail.com is an admin address so it cannot stand in for a nurse).
+- No delete feature in the app by design: test/unwanted rows are removed by hand in the sheet (Nurses row, plus that NurseID's rows on Credential_Verification, Nurse_Availability and Reminder_Log).
+- **Domain/portal (in progress):** `portal.wavecareconcierge.com` added to the Vercel project (Production) and shows Invalid Configuration until DNS exists. Needed record at GoDaddy: CNAME, name `portal`, value `f2f3ef1248dbe783.vercel-dns-017.com` (value as shown by Vercel 2026-11-30). Blocked on GoDaddy access: the collaborator link from Simon did not expose the domain, so the user is requesting Delegate Access ("Products & Domains" level) from Simon; alternative is Simon adding the one CNAME himself. Do not touch MX/TXT. After DNS verifies: add `https://portal.wavecareconcierge.com/api/auth/callback/google` to the OAuth client's redirect URIs (keep the existing two).
+- **Credential-expiry emails: built, off by default** (see that section). To go live: create `CRON_SECRET`, set `REMINDERS_MODE=dry-run` and check `/admin/reminders`; later add Resend (needs DNS records at GoDaddy), `RESEND_API_KEY`, `EMAIL_FROM`, then test with `REMINDER_TEST_TO`, then `live`. Add Cory and Rachel to `ADMIN_DIGEST_TO` only at launch.
+- README tab in the sheet was refreshed 2026-11-30 (new tabs, ID formats, "How the app uses this sheet", migration path now reflects the custom app); keep it in step with this file when the data model changes.
+- Not decided: whether to upgrade Next.js (a build step printed an unverified security-upgrade notice on 2026-11-30; not acted on, the user was asked); whether to drop the other three sheet editors; name change away from "care".
+- Next candidates: nurse engagements screen (N3/N4), email-link sign-in, audit log tab, backup install (`ops/`), service-account key rotation, optional underscore-header consistency pass.
 - Pre-launch: delete Katherine Donovan sample data, publish OAuth consent screen, custom domain, Vercel Pro, attorney questions.
 
 ## Data-integrity & security plan (pinned for 2026-11-03; the sheet is the production database)
