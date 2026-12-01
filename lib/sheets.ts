@@ -1,3 +1,4 @@
+import { daysFromTodayEt, todayEtMs } from "./time";
 import { google } from "googleapis";
 
 const SHEET_ID = process.env.SHEET_ID!;
@@ -236,12 +237,7 @@ export const nurseNameOf = (row: Record<string, string>) =>
 // --- Virtual columns ---
 
 export function daysUntilExpiry(expiryDate: string): number | null {
-  if (!expiryDate) return null;
-  const expiry = new Date(expiryDate);
-  if (Number.isNaN(expiry.getTime())) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.floor((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  return daysFromTodayEt(expiryDate); // Eastern calendar days, not server (UTC) time
 }
 
 // Layer 1 (recurring weekly pattern): Avail_Mon..Avail_Sun = Yes / Day / Night / No.
@@ -262,15 +258,16 @@ export function availabilitySummary(nurse: Record<string, string>): string {
 export function isBlackedOut(
   availability: Record<string, string>[],
   nurseId: string,
-  date: Date = new Date()
+  date?: Date
 ): boolean {
   if (!nurseId) return false;
+  const at = date ? date.getTime() : todayEtMs(); // default: today's Eastern date
   return availability
     .filter((a) => nurseIdOf(a) === nurseId && a.Type === "Blackout")
     .some((a) => {
       const from = new Date(a.Date_From);
       const to = new Date(a.Date_To);
-      return date >= from && date <= to;
+      return at >= from.getTime() && at <= to.getTime();
     });
 }
 

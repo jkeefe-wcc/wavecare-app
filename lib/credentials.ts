@@ -1,3 +1,4 @@
+import { todayEtMs } from "./time";
 // Credential requirements + verification state for nurse onboarding.
 // Verification rows live on the Credential_Verification tab and store a snapshot of the value that was
 // checked. A credential counts as verified only while the current sheet value still equals that snapshot,
@@ -112,9 +113,9 @@ export function credentialStates(
   nurse: Record<string, string>,
   verifs: VerifRow[],
   nurseId: string,
-  today: Date = new Date()
+  today?: Date
 ): CredState[] {
-  const t = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())).getTime();
+  const t = today ? Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) : todayEtMs();
   return CREDENTIALS.map((def) => {
     const present = isPresent(def, nurse);
     const required = def.alwaysRequired || started(def, nurse);

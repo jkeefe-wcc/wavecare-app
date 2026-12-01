@@ -165,6 +165,8 @@ The user has installed the Claude extension for Google Sheets (separate from thi
 
 ## Gotchas / working notes
 
+- **Time zone: Eastern.** The business runs on America/New_York but Vercel servers run UTC. All "today" logic must use `lib/time.ts` (`todayEtIso`, `todayEtMs`, `daysFromTodayEt`), never `new Date()` + `setHours`. `daysUntilExpiry`, `credentialStates`, `isBlackedOut` (default date), the availability page and the reminder logic (`todayEt`) all use it; `Status Changed On` is also written in ET.
+
 - The Claude session sandbox cannot reach Google (oauth2.googleapis.com is blocked), so the app can't be exercised against the real sheet from there; test logic with in-memory fakes and verify on Vercel/locally. Production build also works offline because fonts are system fonts.
 - Google Drive MCP can read the sheet (download as xlsx for headers) but cannot write cells.
 - Server actions that call `redirect()` must not wrap it in a try/catch that swallows it (see `actions.ts`).

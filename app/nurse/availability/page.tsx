@@ -1,3 +1,4 @@
+import { todayEtMs } from "@/lib/time";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
@@ -31,8 +32,7 @@ async function AvailabilityView({ searchParams }: { searchParams: SP }) {
   const nurse = nurses.find((n) => nurseIdOf(n) === targetId);
   if (!nurse) redirect(isAdmin ? "/admin" : "/login");
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = new Date(todayEtMs());
   const mine = availability
     .filter((a) => nurseIdOf(a) === targetId)
     .sort((a, b) => new Date(a.Date_From).getTime() - new Date(b.Date_From).getTime());
