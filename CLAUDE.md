@@ -196,6 +196,7 @@ The sheet vocabulary changes from Patient to Client: tab `Patients` -> `Clients`
 ## Key assets
 
 - App Spec (Claude Doc): https://claude.ai/artifact/CQ3CD8DCotfVW1dMKMeK7p
+- **Tech Stack Overview** (Google Doc, Drive folder `05_IT_Ops`, file ID `1CPmsrxy1eUpYJXaLp5VV8Jpog0DYfSpQtgifWpNvYyA`): living reference of what each system does (Sheet, GitHub, Vercel, Google Cloud, Workspace admin, GoDaddy, Resend, Claude tools). **Keep it current:** when the stack changes (new service, domain live, plan change, key rotation, new env var category, reminders go live), edit this same doc in place (Google Docs connector; same link) and update its date in the title and the "Current as of" line. Never put credentials in it.
 - DataScaffold Sheet ID: `17UXMYibGNbYm_z30CZlSNTrMi-r8Ap3mq7FnmBwjw3s`
 - GCP project: `wavecare-operations`
 - Running decisions/history: Claude project memory, "Concierge Healthcare" project
@@ -206,3 +207,4 @@ The sheet vocabulary changes from Patient to Client: tab `Patients` -> `Clients`
 - Virtual/computed columns belong in `lib/sheets.ts`, not scattered in route handlers.
 - Never hardcode the service account key or any credential value into source files — always read from `process.env`.
 - When the data model changes, update both the DataScaffold sheet and the App Spec Claude Doc, not just this repo.
+- When the stack or hosting setup changes, update the Tech Stack Overview Google Doc (see Key assets).
