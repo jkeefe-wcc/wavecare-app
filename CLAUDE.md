@@ -132,7 +132,7 @@ The Patients tab holds name, DOB, address, surgery type/date, surgeon, hospital 
 ## Status & roadmap
 
 Built: Google login with role resolution; admin dashboard (counts, credential/compliance expiry, nurses, engagements); nurse Credentials + admin invite/verify (onboarding); nurse My Availability (N2) with weekly Yes/Day/Night/No pattern + date overrides; admin "Find open nurses" (`/admin/match`); admin sheet health (`/admin/health`); read-only admin API routes for all 7 tabs.
-Not built: nurse engagements screen (N3/N4) and email-link sign-in; document uploads; family screens F1–F3 (`/family` is a placeholder); remaining admin screens (A1–A7 spec); credential-expiry email automations (Auto-1…5); engagement/shift/concierge-service editing; write validation beyond availability.
+Not built: nurse engagements screen (N3/N4) and email-link sign-in; document uploads; family screens F1–F3 (`/family` is a placeholder); remaining admin screens (A1–A7 spec); credential-expiry emails are built but off (see Credential-expiry reminders); other email automations (Auto-2…5); engagement/shift/concierge-service editing; write validation beyond availability.
 Housekeeping: delete sample data before real use — **"Katherine Donovan" (N-001), engagement E-001 and their documents are fictional scaffold entries**, and her placeholder email could grant sign-in to whoever owns it. Sheet dropdowns to fix: (done: Shift_Type = Day/Night/24h, Type = Available/Blackout, `Avail_*` = Yes/No/Day/Night/Unknown, Status = Pending/Active/Paused/Inactive).
 
 ## Next steps / open items (as of 2026-11-02)
@@ -171,6 +171,14 @@ The user has installed the Claude extension for Google Sheets (separate from thi
 - wavecareconcierge.com: registered at GoDaddy (privacy via Domains By Proxy), DNS at GoDaddy, email on Google Workspace, current site a GoDaddy "Launching Soon" placeholder. Plan: add portal.wavecareconcierge.com as a CNAME to Vercel first; touch apex/www only when the homepage is ready; never alter MX/TXT records (Workspace email). Use GoDaddy Delegate Access rather than sharing passwords. Colleague Simon secured the domain.
 - Owner is considering a name without "care" (waveconcierge.com is taken; candidates wavecollective.com, waveattache.com). Availability, trademark and CT business-name checks are not done.
 - Vercel Pro: $20/mo per deploying seat (includes $20 usage credit); upgrade before real users.
+
+## Credential-expiry reminders (built 2026-11-30, **off by default**)
+
+Code: `lib/reminders.ts` (pure logic + email text), `lib/reminder-run.ts` (orchestration, injectable I/O), `lib/reminder-config.ts` (env + real deps), `lib/email.ts` (Resend HTTP API), `app/api/cron/reminders/route.ts` (daily, `vercel.json` cron `0 12 * * *` UTC = 7/8am ET, Bearer `CRON_SECRET`), `/admin/reminders` (always a dry-run preview; never sends).
+Rules: Active and Paused nurses only. Stages 60/30/14/7 days and 0 (expired); at most one email per NurseID + credential + expiry date + stage; a nurse first seen late gets only the most urgent stage reached; renewing (new expiry date) starts over. Nurse email links to `/nurse/credentials`; wording avoids employment/dispatch language. Admin summary goes to `ADMIN_DIGEST_TO` (default jkeefe@) only when something is expired/expiring within 60 days or reminders were sent.
+Env vars: `REMINDERS_MODE` = `off` (default) | `dry-run` | `live`; `CRON_SECRET`; `RESEND_API_KEY`, `EMAIL_FROM` (sending domain must be verified in Resend); `ADMIN_DIGEST_TO` (comma list; Cory and Rachel to be added at launch, not during testing); `REMINDER_TEST_TO` (while set, every email goes only to that address and nothing is logged); `APP_URL` (default https://wavecare-app.vercel.app).
+Sheet requirement: tab `Reminder_Log` (title rows 1-2, header row 3): `ReminderID, NurseID, Credential, Expiry, Stage, Recipient, Sent_On`. Live mode refuses to send if the tab is missing (it would repeat emails). Send failures are not logged, so they retry next run; log-write failures can cause a repeat.
+Rollout: dry-run (check /admin/reminders) -> live with `REMINDER_TEST_TO` -> live for real. Needs DNS records for the Resend domain at GoDaddy before live. Tests: logic covered by in-memory fakes (`/tmp/claude-0/rem.test.mts`, not in repo).
 
 ## Key assets
 
