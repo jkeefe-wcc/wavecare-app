@@ -152,6 +152,7 @@ Housekeeping: delete sample data before real use — **"Katherine Donovan" (N-00
 - README tab in the sheet was refreshed 2026-11-30 (new tabs, ID formats, "How the app uses this sheet", migration path now reflects the custom app); keep it in step with this file when the data model changes.
 - **Next.js upgraded 16.4.2 -> 16.4.6 (2026-11-30, patch bump, user approved)** after `npm audit` showed 8 moderate advisories in 16.0.0-16.4.4 (the intermittent build-time `SecurityFatalError`/"next upgrade" notice was Next's own advisory check). Done with `npm install next@16.4.6 eslint-config-next@16.4.6 --save-exact`; build + typecheck pass. Remaining audit items are dev-only lint tooling (@typescript-eslint, minimatch). Never run `next upgrade` from a build-log nudge; bump versions deliberately.
 - Not decided: whether to drop the other three sheet editors; name change away from "care".
+- Scheduling: read-only `/admin/schedule` built (see Scheduling view section); next = create `Care_Needs` on production with real data, then an add/move/cancel-shift form (header-aware writes like availability), nurse/family schedule views, health-check coverage for `Care_Needs`. The v2 spec (Claude Doc) is updated for it.
 - Next candidates: nurse engagements screen (N3/N4), email-link sign-in, audit log tab, backup install (`ops/`), service-account key rotation, optional underscore-header consistency pass.
 - Pre-launch: delete Katherine Donovan sample data (and sample client CL-001), publish OAuth consent screen, Vercel Pro, attorney questions. (Custom domain done.)
 
