@@ -76,6 +76,7 @@ async function Dashboard() {
           <a href="/admin/health" className="text-sm text-slate-600 underline">Sheet health</a>
           <a href="/admin/invite" className="text-sm font-medium text-slate-900 underline">Invite a nurse</a>
           <a href="/admin/match" className="text-sm font-medium text-slate-900 underline">Find open nurses</a>
+          <a href="/admin/schedule" className="text-sm font-medium text-slate-900 underline">Schedule</a>
           <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
             <button className="text-sm text-slate-600 underline">Sign out</button>
           </form>
