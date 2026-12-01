@@ -191,6 +191,7 @@ The README's "Key compliance rules" (from Simon's Structure Proposal 10.2.2026) 
 ## Client/Patient rename (2026-11-30)
 
 The sheet vocabulary changes from Patient to Client: tab `Patients` -> `Clients`; `PatientID` -> `ClientID` (Clients, Engagements, Concierge Services, Shifts `ClientID (lookup)`); `Patient Last/First Name/Phone/Email` -> `Client …`; `Patient Name (lookup)` -> `Client Name (lookup)`. The app reads both spellings (`getClients()` falls back to the `Patients` tab; `lib/health.ts` accepts `PatientID`/`ClientID`; the admin page reads either lookup header), so the code was deployed before the sheet changed. New client IDs: `CL-001`…; the sample `P-001` row is fictional and will be deleted before launch. Legacy fallbacks can be removed after the sheet and its staging copy have both been renamed.
+**Done 2026-11-30:** staging and production sheets both renamed (tab, headers, README rows); health check on the renamed staging export = 0 issues. Left as-is on purpose: HIPAA wording on the Clients tab/README ("Patient name + surgery date = PHI"), sample ID `P-001`, free-text data. Legacy fallbacks (`LEGACY_CLIENTS_TAB`, `PatientID`, `Patient Name (lookup)`) can now be removed in a later cleanup.
 
 ## Key assets
 
