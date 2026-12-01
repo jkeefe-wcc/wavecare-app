@@ -21,7 +21,7 @@ export type Config = {
   mode: Mode;
   appUrl: string;
   digestTo: string[]; // admin summary recipients
-  testTo?: string; // when set, every email goes only here (subject tagged) and nothing is logged
+  testTo?: string[]; // when set (non-empty), every email goes only to these addresses (subject tagged) and nothing is logged
   now?: Date;
 };
 
@@ -50,8 +50,8 @@ export async function runReminders(cfg: Config, deps: Deps): Promise<Result> {
   if (cfg.mode === "dry-run") { res.notes.push("Dry run: nothing sent, nothing recorded."); return res; }
 
   const redirect = (e: Email, original: string[]): Email =>
-    cfg.testTo ? { ...e, to: [cfg.testTo], subject: `[TEST for ${original.join(", ")}] ${e.subject}` } : e;
-  if (cfg.testTo) res.notes.push(`Test redirect on: every email goes to ${cfg.testTo}; nothing is recorded.`);
+    cfg.testTo?.length ? { ...e, to: cfg.testTo, subject: `[TEST for ${original.join(", ")}] ${e.subject}` } : e;
+  if (cfg.testTo?.length) res.notes.push(`Test redirect on: every email goes to ${cfg.testTo.join(", ")}; nothing is recorded.`);
 
   const used = (log ?? []).map((r) => r.ReminderID ?? "");
   const sentOk: Reminder[] = [];
@@ -65,7 +65,7 @@ export async function runReminders(cfg: Config, deps: Deps): Promise<Result> {
     }
     sentOk.push(r);
     res.sent++;
-    if (!cfg.testTo) {
+    if (!cfg.testTo?.length) {
       const id = nextReminderId(used);
       used.push(id);
       try {

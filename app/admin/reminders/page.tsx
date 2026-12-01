@@ -28,7 +28,7 @@ async function RemindersView() {
             {mode === "live" ? "LIVE" : mode === "dry-run" ? "Dry run (nothing sent)" : "Off"}
           </span>
         </p>
-        <p className="mt-2">Admin summary goes to: {cfg.digestTo.join(", ") || "nobody"}{cfg.testTo ? ` — test redirect ON: all emails go only to ${cfg.testTo}` : ""}</p>
+        <p className="mt-2">Admin summary goes to: {cfg.digestTo.join(", ") || "nobody"}{cfg.testTo ? ` — test redirect ON: all emails go only to ${cfg.testTo.join(", ")}` : ""}</p>
         {r.notes.filter((n) => !n.startsWith("Dry run")).map((n, i) => <p key={i} className="mt-1 text-amber-700">{n}</p>)}
       </section>
 
