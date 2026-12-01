@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireRolePage } from "@/lib/guard";
-import { TABS, getTableSafe } from "@/lib/sheets";
+import { TABS, LEGACY_CLIENTS_TAB, getTableSafe } from "@/lib/sheets";
 import { checkHealth, type Tables } from "@/lib/health";
 
 async function HealthView() {
@@ -10,6 +10,11 @@ async function HealthView() {
   const tabs = Object.values(TABS);
   const results = await Promise.all(tabs.map((t) => getTableSafe(t)));
   const tables: Tables = Object.fromEntries(tabs.map((t, i) => [t, results[i]]));
+  // Before the Patient -> Client rename the tab is still called "Patients": check that one instead.
+  if ("error" in tables[TABS.CLIENTS]) {
+    const legacy = await getTableSafe(LEGACY_CLIENTS_TAB);
+    if (!("error" in legacy)) tables[TABS.CLIENTS] = legacy;
+  }
   const issues = checkHealth(tables);
   const errors = issues.filter((i) => i.level === "error");
   const warns = issues.filter((i) => i.level === "warn");

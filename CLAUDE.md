@@ -6,14 +6,14 @@ Project instructions for Claude Code working in this repo. Read this first in an
 
 A custom Next.js app replacing AppSheet as the operations tool for Wave Care Concierge (WCC) — a concierge nursing registry/coordination business in Fairfield County, CT. It reads and writes the `WaveCare_Data_Scaffold_v1` Google Sheet directly via the Sheets API, using a service account (no per-user Google sign-in required for data access).
 
-Business model context (for feature decisions, not enforced in code): two lanes — Lane 1 is registry/matching (WCC charges a finder fee), Lane 2 is concierge coordination (WCC charges a coordination fee). Three hard rules the app must never violate in its workflows: (1) the family pays the nurse directly, WCC never processes nurse payment; (2) WCC never schedules or directs a nurse's work — availability and scheduling tools are informational/coordination aids, not dispatch; (3) each nurse is an independent business entity, not a WCC employee — nothing in the UI or data model should imply employment (no "assign," "clock in," etc.).
+Business model context (for feature decisions, not enforced in code): two lanes — Lane 1 is registry/matching (WCC charges a finder fee), Lane 2 is concierge coordination (WCC charges a coordination fee). **Rule (1) is UNDER LEGAL REVIEW (see "Payment structure under review" below); (2) and (3) stand.** Three hard rules the app must never violate in its workflows: (1) the family pays the nurse directly, WCC never processes nurse payment; (2) WCC never schedules or directs a nurse's work — availability and scheduling tools are informational/coordination aids, not dispatch; (3) each nurse is an independent business entity, not a WCC employee — nothing in the UI or data model should imply employment (no "assign," "clock in," etc.).
 
 ## Architecture
 
 - **Framework:** Next.js (App Router) + TypeScript + Tailwind, created with `create-next-app`.
 - **Data layer:** `lib/sheets.ts` — a Google Sheets API client authenticated via `google-auth-library` JWT (service account), wrapping the `WaveCare_Data_Scaffold_v1` spreadsheet. No database; the Sheet is the system of record.
 - **API routes:** `app/api/<resource>/route.ts` — thin wrappers that call the typed fetchers in `lib/sheets.ts`, add computed/virtual columns server-side, and return JSON. One route per DataScaffold tab.
-- **Auth (live on Vercel, admin login verified):** Auth.js v5 (`auth.ts`) with Google sign-in. `lib/roles.ts` resolves a verified email to a role: admin = `ADMIN_EMAILS` env (default `jkeefe@wavecareconcierge.com` and `jbkeefe@gmail.com`); nurse = email in any `*email*` column on Nurses; family = email in any `*email*` column on Patients/Engagements. Unknown emails cannot sign in. Role + `nurseId` are cached in the JWT and re-resolved from the sheet at most every 5 minutes (Sheets API read quota is limited). `lib/guard.ts` has `requireRolePage` / `requireRoleApi`. All data API routes are admin-only; nurse screens use server actions with their own checks. `/` routes by role: admin → `/admin`, nurse → `/nurse/availability`, family → `/family` (placeholder).
+- **Auth (live on Vercel, admin login verified):** Auth.js v5 (`auth.ts`) with Google sign-in. `lib/roles.ts` resolves a verified email to a role: admin = `ADMIN_EMAILS` env (default `jkeefe@wavecareconcierge.com` and `jbkeefe@gmail.com`); nurse = email in any `*email*` column on Nurses; family = email in any `*email*` column on Clients/Engagements. Unknown emails cannot sign in. Role + `nurseId` are cached in the JWT and re-resolved from the sheet at most every 5 minutes (Sheets API read quota is limited). `lib/guard.ts` has `requireRolePage` / `requireRoleApi`. All data API routes are admin-only; nurse screens use server actions with their own checks. `/` routes by role: admin → `/admin`, nurse → `/nurse/availability`, family → `/family` (placeholder).
 - **Next.js 16 notes:** Cache Components is on — no `export const dynamic`; wrap request-time data (auth, searchParams) in `<Suspense>`. Fonts are system fonts (no Google Fonts fetch at build).
 - **Deploy target:** Vercel.
 
@@ -43,7 +43,7 @@ Layout convention (applies to every tab): two merged title rows (1–2), header 
 
 Tabs (7 core, plus `Credential_Verification` and `Reminder_Log` below, plus `README`):
 1. **Nurses** — credential/profile data; ID column is `NurseID`; has `Avail_Mon` … `Avail_Sun` as the baseline recurring-availability layer, values `Yes` (any shift) / `Day` / `Night` / `No` (legacy `Unknown`/blank = No); credential expiries live in-row (`CT License Expiry`, `NY License Expiry`, `Malpractice Expiry`). Lane is on the Engagements tab, not here.
-2. **Patients**
+2. **Clients**
 3. **Engagements**
 4. **Shifts**
 5. **Compliance Docs** — license/cert expirations; columns include `Document Type`, `Related ID`, `Expiry Date` (the sheet's own `Days to Expiry` is a formula; the app recomputes it).
@@ -74,9 +74,9 @@ Flow: **Invite → Self-complete → Verify → Activate.**
 2. Nurse signs in, completes profile, license numbers/expiries, malpractice details; may set availability while Pending (never matched).
 3. Admin checks each credential against the primary source (e.g. CT public license lookup) and records `Verified By` / `Verified On` per credential. Nurse-entered values are claims until verified; editing a verified credential resets it to unverified.
 4. Admin can set Active only when all required credentials are verified (required list: owner to confirm — likely CT license, NY license if applicable, malpractice, CPR/BLS, signed independent-contractor agreement, background check cleared [date only]).
-Do not collect SSNs or background-check reports. Document uploads are deferred (sheet can't hold files; raises the same compliance question as Patients) — start with "verified" flags only. Google-only sign-in: add email-link sign-in if nurses lack Google accounts.
+Do not collect SSNs or background-check reports. Document uploads are deferred (sheet can't hold files; raises the same compliance question as Clients) — start with "verified" flags only. Google-only sign-in: add email-link sign-in if nurses lack Google accounts.
 
-Lexicon: nurses are matched to **engagements** the family selects them for; family chooses; never "assign"/"jobs".
+Lexicon: nurses are matched to **engagements** the family selects them for; family chooses; never "assign"/"jobs". Use **client** (not "patient") for the people served: WCC is non-medical, so the sheet tab is `Clients` (was `Patients`), IDs are `ClientID`, headers read "Client …".
 
 Domain plan: public landing site (families + nurses) on wavecareconcierge.com — separate project, not built; app/portal on a subdomain (e.g. portal.wavecareconcierge.com). Before real users: custom domain in Vercel + new OAuth redirect URI, publish consent screen, Vercel Pro.
 
@@ -120,7 +120,7 @@ On Vercel set the same vars; the OAuth client's redirect URI must be `<site>/api
 
 ## Decisions & rationale
 
-- **ID headers are CamelCase with no underscore** (`NurseID`, `PatientID`, `AvailID`, `VerifID`…); other multi-word headers use spaces. Legacy underscore fields remain on Nurse_Availability (`Date_From`, `Date_To`, `Shift_Type`) and Nurses (`Avail_Mon..Sun`); the code accepts the old `Avail_ID`/`Verif_ID`/`Nurse_ID` spellings too (`availIdOf`, `verifIdOf`, `nurseIdOf`, `pickHeader`).
+- **ID headers are CamelCase with no underscore** (`NurseID`, `ClientID`, `AvailID`, `VerifID`…); other multi-word headers use spaces. Legacy underscore fields remain on Nurse_Availability (`Date_From`, `Date_To`, `Shift_Type`) and Nurses (`Avail_Mon..Sun`); the code accepts the old `Avail_ID`/`Verif_ID`/`Nurse_ID` spellings too (`availIdOf`, `verifIdOf`, `nurseIdOf`, `pickHeader`).
 - **Sheet as database (pilot):** the DataScaffold Google Sheet is the sole system of record; Vercel stores no data (only the login cookie and operational logs). Chosen for transparency and ease of hand-fixing. All access goes through `lib/sheets.ts`, so a later move to Postgres means swapping that layer plus a one-time import and a small header-mapping step. Sheet limits to remember: ~60 reads/min quota (hence the 5-minute role cache), no transactions (simultaneous edits can overwrite), no enforced uniqueness/links, slows past a few thousand rows. Revisit at real volume or when compliance requires it (row/column-level access, audit logs, a BAA).
 - **Custom Next.js app instead of AppSheet:** no per-seat cost, full control.
 - **Nurse edits go directly to the sheet** (no approval step). Admins can correct entries via `/nurse/availability?nurse=<NurseID>`.
@@ -128,7 +128,7 @@ On Vercel set the same vars; the OAuth client's redirect URI must be `<site>/api
 
 ## Open compliance question (needs the healthcare attorney)
 
-The Patients tab holds name, DOB, address, surgery type/date, surgeon, hospital and discharge dates. Treat it as sensitive health-related information regardless of whether HIPAA formally applies to WCC (self-pay registry; undetermined). Rules of thumb until counsel advises: keep clinical notes, diagnoses and medical detail out of the sheet and the app (including free-text Notes); keep sheet access limited to the owner and the service account; Vercel Hobby/Pro have no BAA by default (a HIPAA BAA is a paid Pro add-on, ~$350/mo). Also relevant: CT data-privacy and breach-notification law.
+The Clients tab holds name, DOB, address, surgery type/date, surgeon, hospital and discharge dates. Treat it as sensitive health-related information regardless of whether HIPAA formally applies to WCC (self-pay registry; undetermined). Rules of thumb until counsel advises: keep clinical notes, diagnoses and medical detail out of the sheet and the app (including free-text Notes); keep sheet access limited to the owner and the service account; Vercel Hobby/Pro have no BAA by default (a HIPAA BAA is a paid Pro add-on, ~$350/mo). Also relevant: CT data-privacy and breach-notification law.
 
 ## Status & roadmap
 
@@ -149,9 +149,9 @@ Housekeeping: delete sample data before real use — **"Katherine Donovan" (N-00
 
 ## Data-integrity & security plan (pinned for 2026-11-03; the sheet is the production database)
 
-Risks: renamed/deleted headers or inserted columns, overwritten or deleted IDs and orphaned rows, simultaneous edits, anyone with edit access reading everything (incl. Patients), no change history beyond Sheets version history and the app's "by" columns.
+Risks: renamed/deleted headers or inserted columns, overwritten or deleted IDs and orphaned rows, simultaneous edits, anyone with edit access reading everything (incl. Clients), no change history beyond Sheets version history and the app's "by" columns.
 Status 2026-11-07: staging sheet created (`WaveCare_Data_Scaffold_v1_STAGING`, ID `1LMOReiM29uL8KSwEQEL6WvKPYCYDcUHRFZP_0vtJurM`); `/admin/health` built (`lib/health.ts`); backup script + lockdown checklist in `ops/` (user to install/apply). Remaining: protected ranges, access tightening, backup install, key rotation, audit log.
-Status 2026-11-29: **protected ranges applied** to production and staging (21 each: title+header rows 1-3 on every tab, ID column A from row 4, formula columns Shifts H/K/L and Compliance Docs G, README). All set **warning-only** (Sheets asks to confirm, never blocks): strict mode blocked even the owner (jkeefe@) from editing/deleting ID cells and headers despite being on the allow-list, cause unknown. App writes verified working on production afterwards (invite wrote N-002 with audit columns). Production sheet still has 3 other editors (rconstas@, crinzler@, sseguss@wavecareconcierge.com) who can read/edit everything incl. Patients (sample data only so far) — decide before real data. Still remaining: backup install, key rotation, audit log tab, access tightening.
+Status 2026-11-29: **protected ranges applied** to production and staging (21 each: title+header rows 1-3 on every tab, ID column A from row 4, formula columns Shifts H/K/L and Compliance Docs G, README). All set **warning-only** (Sheets asks to confirm, never blocks): strict mode blocked even the owner (jkeefe@) from editing/deleting ID cells and headers despite being on the allow-list, cause unknown. App writes verified working on production afterwards (invite wrote N-002 with audit columns). Production sheet still has 3 other editors (rconstas@, crinzler@, sseguss@wavecareconcierge.com) who can read/edit everything incl. Clients (sample data only so far) — decide before real data. Still remaining: backup install, key rotation, audit log tab, access tightening.
 Planned, in order:
 1. **Staging copy of the sheet** with its own `SHEET_ID`, used by Vercel Preview deployments; test there, change production deliberately. Do any Claude-in-Sheets bulk edits on staging first.
 2. **Protected ranges**: lock header rows and ID/formula columns on every tab; allow-list the service account so the app can still write.
@@ -183,6 +183,14 @@ Rules: Active and Paused nurses only. Stages 60/30/14/7 days and 0 (expired); at
 Env vars: `REMINDERS_MODE` = `off` (default) | `dry-run` | `live`; `CRON_SECRET`; `RESEND_API_KEY`, `EMAIL_FROM` (sending domain must be verified in Resend); `ADMIN_DIGEST_TO` (comma list; Cory and Rachel to be added at launch, not during testing); `REMINDER_TEST_TO` (while set, every email goes only to that address and nothing is logged); `APP_URL` (default https://wavecare-app.vercel.app).
 Sheet requirement (tab created on production and staging 2026-11-30): tab `Reminder_Log` (title rows 1-2, header row 3): `ReminderID, NurseID, Credential, Expiry, Stage, Recipient, Sent_On`. Live mode refuses to send if the tab is missing (it would repeat emails). Send failures are not logged, so they retry next run; log-write failures can cause a repeat.
 Rollout: dry-run (check /admin/reminders) -> live with `REMINDER_TEST_TO` -> live for real. Needs DNS records for the Resend domain at GoDaddy before live. Tests: logic covered by in-memory fakes (`/tmp/claude-0/rem.test.mts`, not in repo).
+
+## Payment structure under review (noted 2026-11-30; no code or sheet change yet)
+
+The README's "Key compliance rules" (from Simon's Structure Proposal 10.2.2026) and rule (1) above assume the family pays the nurse directly and WCC only earns a finder's fee plus a concierge fee. The owner is working with the legal team on a structure where **the client pays WCC for all services and WCC pays the nurses**. The rules may therefore change. Do not change them in the code, README or UI until counsel's memorandum exists; when it does, file it with the business documents (Drive) and update: rule (1) here, the README compliance rules, the Engagements/Concierge Services columns (fees, agreements), the Active/engagement workflow and the App Spec. Until then keep building to the current rules and avoid hard-coding assumptions about who pays whom, so the change stays small.
+
+## Client/Patient rename (2026-11-30)
+
+The sheet vocabulary changes from Patient to Client: tab `Patients` -> `Clients`; `PatientID` -> `ClientID` (Clients, Engagements, Concierge Services, Shifts `ClientID (lookup)`); `Patient Last/First Name/Phone/Email` -> `Client …`; `Patient Name (lookup)` -> `Client Name (lookup)`. The app reads both spellings (`getClients()` falls back to the `Patients` tab; `lib/health.ts` accepts `PatientID`/`ClientID`; the admin page reads either lookup header), so the code was deployed before the sheet changed. New client IDs: `CL-001`…; the sample `P-001` row is fictional and will be deleted before launch. Legacy fallbacks can be removed after the sheet and its staging copy have both been renamed.
 
 ## Key assets
 

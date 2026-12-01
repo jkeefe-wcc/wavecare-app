@@ -11,13 +11,14 @@ export type Issue = { level: "error" | "warn"; tab: string; row?: number; messag
 // Each entry is a header, or alternatives (legacy spellings) where any one satisfies it.
 type Req = string | string[];
 const NURSE_ID: Req = ["NurseID", "Nurse_ID"];
+const CLIENT_ID: Req = ["ClientID", "PatientID"]; // PatientID = legacy header before the Patient -> Client rename
 const REQUIRED: Record<string, Req[]> = {
   Nurses: [
     NURSE_ID, "First Name", "Last Name", "Email", "Status", ...DAYS.map((d) => `Avail_${d}`),
     ...CREDENTIALS.flatMap((c) => c.fields.filter((f) => f.required).map((f) => f.header)),
   ],
-  Patients: ["PatientID"],
-  Engagements: ["EngagementID", "PatientID", NURSE_ID],
+  Clients: [CLIENT_ID],
+  Engagements: ["EngagementID", CLIENT_ID, NURSE_ID],
   Shifts: ["ShiftID", "EngagementID", NURSE_ID],
   "Compliance Docs": ["DocumentID"],
   "Concierge Services": ["ServiceID"],
@@ -27,7 +28,7 @@ const REQUIRED: Record<string, Req[]> = {
 // Present-but-optional tracking columns: absence is a warning, not an error.
 const RECOMMENDED: Record<string, string[]> = { Nurses: ["Status Changed By", "Status Changed On"] };
 const ID_COLUMN: Record<string, Req> = {
-  Nurses: NURSE_ID, Patients: "PatientID", Engagements: "EngagementID", Shifts: "ShiftID",
+  Nurses: NURSE_ID, Clients: CLIENT_ID, Engagements: "EngagementID", Shifts: "ShiftID",
   "Compliance Docs": "DocumentID", "Concierge Services": "ServiceID",
   Nurse_Availability: ["AvailID", "Avail_ID"], Credential_Verification: ["VerifID", "Verif_ID"],
 };
@@ -84,7 +85,7 @@ export function checkHealth(tables: Tables): Issue[] {
     const t = tables[tab];
     return new Set<string>(ok(t) ? t.rows.map((r) => pick(r.data, req)).filter(Boolean) : []);
   };
-  const patientIds = idsOf("Patients", "PatientID");
+  const clientIds = idsOf("Clients", CLIENT_ID);
   const engagementIds = idsOf("Engagements", "EngagementID");
 
   // 3. Orphans (links that point at nothing). Only checked when the target tab was readable.
@@ -96,9 +97,9 @@ export function checkHealth(tables: Tables): Issue[] {
       if (v && !targets.has(v)) add("error", tab, `${label(field)} "${v}" not found on ${targetTab}.`, r.row);
     }
   };
-  const nursesOk = ok(nurses), patientsOk = ok(tables.Patients), engOk = ok(tables.Engagements);
+  const nursesOk = ok(nurses), clientsOk = ok(tables.Clients), engOk = ok(tables.Engagements);
   orphan("Engagements", NURSE_ID, nurseIds, "Nurses", nursesOk);
-  orphan("Engagements", "PatientID", patientIds, "Patients", patientsOk);
+  orphan("Engagements", CLIENT_ID, clientIds, "Clients", clientsOk);
   orphan("Shifts", NURSE_ID, nurseIds, "Nurses", nursesOk);
   orphan("Shifts", "EngagementID", engagementIds, "Engagements", engOk);
   orphan("Nurse_Availability", NURSE_ID, nurseIds, "Nurses", nursesOk);
@@ -129,15 +130,15 @@ export function checkHealth(tables: Tables): Issue[] {
         }
       }
     }
-    // Emails that appear on Patients/Engagements too would make a person both nurse and family.
+    // Emails that appear on Clients/Engagements too would make a person both nurse and family.
     const family = new Set<string>();
-    for (const tab of ["Patients", "Engagements"]) {
+    for (const tab of ["Clients", "Engagements"]) {
       const t = tables[tab];
       if (!ok(t)) continue;
       for (const r of t.rows)
         for (const [k, v] of Object.entries(r.data)) if (/email/i.test(k) && v.trim()) family.add(v.trim().toLowerCase());
     }
-    for (const [e, row] of byEmail) if (family.has(e)) add("warn", "Nurses", `Email ${e} is also on a Patients/Engagements row (nurse wins at sign-in).`, row);
+    for (const [e, row] of byEmail) if (family.has(e)) add("warn", "Nurses", `Email ${e} is also on a Clients/Engagements row (nurse wins at sign-in).`, row);
   }
 
   // 5. Availability overrides.

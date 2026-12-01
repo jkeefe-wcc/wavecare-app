@@ -1,4 +1,4 @@
-import { getNurses, getPatients, getEngagements, nurseIdOf } from "@/lib/sheets";
+import { getNurses, getClients, getEngagements, nurseIdOf } from "@/lib/sheets";
 import { normalizeStatus } from "@/lib/status";
 
 export type Role = "admin" | "nurse" | "family";
@@ -23,9 +23,9 @@ export async function resolveIdentity(email?: string | null): Promise<Identity> 
   if (!email) return { role: null };
   const e = email.toLowerCase();
   if (ADMIN_EMAILS.includes(e)) return { role: "admin" };
-  const [nurses, patients, engagements] = await Promise.all([
+  const [nurses, clients, engagements] = await Promise.all([
     getNurses(),
-    getPatients(),
+    getClients(),
     getEngagements(),
   ]);
   const nurse = nurses.find((n) => rowEmails(n).includes(e));
@@ -34,7 +34,7 @@ export async function resolveIdentity(email?: string | null): Promise<Identity> 
     const nurseId = nurseIdOf(nurse);
     return nurseId ? { role: "nurse", nurseId } : { role: null };
   }
-  if ([...patients, ...engagements].some((r) => rowEmails(r).includes(e))) return { role: "family" };
+  if ([...clients, ...engagements].some((r) => rowEmails(r).includes(e))) return { role: "family" };
   return { role: null };
 }
 

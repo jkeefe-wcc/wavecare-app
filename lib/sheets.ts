@@ -19,7 +19,7 @@ function getSheetsClient() {
 // Tab names in the DataScaffold
 export const TABS = {
   NURSES: "Nurses",
-  PATIENTS: "Patients",
+  CLIENTS: "Clients", // renamed from "Patients" (legacy name still read as a fallback)
   ENGAGEMENTS: "Engagements",
   SHIFTS: "Shifts",
   COMPLIANCE_DOCS: "Compliance Docs",
@@ -190,8 +190,10 @@ export async function getNurses() {
   return getRows(TABS.NURSES);
 }
 
-export async function getPatients() {
-  return getRows(TABS.PATIENTS);
+// Tab was called "Patients" before the 2026-11 rename; accept either so the app works on both sides of the sheet change.
+export const LEGACY_CLIENTS_TAB = "Patients";
+export async function getClients() {
+  return getRows(TABS.CLIENTS).catch(() => getRows(LEGACY_CLIENTS_TAB));
 }
 
 export async function getEngagements() {

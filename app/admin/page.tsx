@@ -31,9 +31,12 @@ async function Dashboard() {
 
   const nurseName = new Map(nurses.map((n) => [nurseIdOf(n), nurseNameOf(n)]));
 
-  // Engagement ID -> patient name, so engagement-level documents show who they belong to.
+  // Engagement ID -> client name, so engagement-level documents show who they belong to.
   const engagementLabel = new Map(
-    engagements.map((e) => [e.EngagementID, e["Patient Name (lookup)"] ? `${e.EngagementID} · ${e["Patient Name (lookup)"]}` : e.EngagementID]),
+    engagements.map((e) => {
+      const who = e["Client Name (lookup)"] || e["Patient Name (lookup)"]; // legacy header
+      return [e.EngagementID, who ? `${e.EngagementID} · ${who}` : e.EngagementID];
+    }),
   );
 
   const docEntries = docs.flatMap((d) => {
